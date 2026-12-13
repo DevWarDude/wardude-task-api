@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:18
+
+    environment:
+      POSTGRES_DB: wardude_task_api_docker
+      POSTGRES_USER: wardude_docker_user
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U wardude_docker_user -d wardude_task_api_docker
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__TaskDatabase: "Host=db;Port=5432;Database=wardude_task_api_docker;Username=wardude_docker_user;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      DataProtection__KeyDirectory: /keys
+
+    ports:
+      - "127.0.0.1:5064:8080"
+
+    volumes:
+      - dataprotection_keys:/keys
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  dataprotection_keys:

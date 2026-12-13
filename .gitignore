@@ -1,0 +1,27 @@
+
+.env
+.env.*
+!.env.example
+
+# .NET build artifacts
+**/bin/
+**/obj/
+**/TestResults/
+
+# IDE files
+.vscode/
+.vs/
+.idea/
+*.user
+*.suo
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+
+# Logs
+*.log

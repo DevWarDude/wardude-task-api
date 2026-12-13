@@ -1,0 +1,69 @@
+name: WarDude Task API CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+
+        env:
+          POSTGRES_DB: wardude_task_api_tests
+          POSTGRES_USER: wardude_task_test_user
+          POSTGRES_PASSWORD: ci_test_password
+
+        ports:
+          - "5432:5432"
+
+        options: >-
+          --health-cmd "pg_isready -U wardude_task_test_user -d wardude_task_api_tests"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ConnectionStrings__TaskDatabase: "Host=127.0.0.1;Port=5432;Database=wardude_task_api_tests;Username=wardude_task_test_user"
+      PGPASSWORD: ci_test_password
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          dotnet-quality: ga
+
+      - name: Restore dependencies
+        run: dotnet restore WarDudeTaskApi.sln
+
+      - name: Audit dependencies
+        run: >
+          dotnet package list
+          --project WarDudeTaskApi.sln
+          --vulnerable
+          --include-transitive
+          --no-restore
+
+      - name: Build solution
+        run: dotnet build WarDudeTaskApi.sln --configuration Release --no-restore
+
+      - name: Run automated tests
+        run: dotnet test WarDudeTaskApi.sln --configuration Release --no-build --no-restore
